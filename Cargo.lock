@@ -434,6 +434,7 @@ dependencies = [
  "uu_date",
  "uu_dirname",
  "uu_expand",
+ "uu_false",
  "uu_fmt",
  "uu_fold",
  "uu_head",
@@ -451,10 +452,12 @@ dependencies = [
  "uu_sha256sum",
  "uu_sha384sum",
  "uu_sha512sum",
+ "uu_sleep",
  "uu_tail",
  "uu_tee",
  "uu_touch",
  "uu_tr",
+ "uu_true",
  "uu_unexpand",
  "uu_uniq",
  "uu_wc",
@@ -4219,6 +4222,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "uu_false"
+version = "0.6.0"
+dependencies = [
+ "clap",
+ "fluent",
+ "uucore 0.6.0",
+]
+
+[[package]]
 name = "uu_fmt"
 version = "0.6.0"
 dependencies = [
@@ -4406,6 +4418,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "uu_sleep"
+version = "0.6.0"
+dependencies = [
+ "clap",
+ "fluent",
+ "uucore 0.6.0",
+]
+
+[[package]]
 name = "uu_tail"
 version = "0.6.0"
 dependencies = [
@@ -4451,6 +4472,15 @@ dependencies = [
  "clap",
  "fluent",
  "nom 8.0.0",
+ "uucore 0.6.0",
+]
+
+[[package]]
+name = "uu_true"
+version = "0.6.0"
+dependencies = [
+ "clap",
+ "fluent",
  "uucore 0.6.0",
 ]
 

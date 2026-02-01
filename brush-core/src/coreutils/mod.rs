@@ -343,6 +343,156 @@ impl CoreutilsRegistry {
                 uu_yes::uumain(os_args.into_iter())
             }),
 
+            // === Text Processing ===
+            #[cfg(feature = "uu_cut")]
+            "cut" => uucore::output::capture_output(&mut stdout_buf, &mut stderr_buf, || {
+                uu_cut::uumain(os_args.into_iter())
+            }),
+
+            #[cfg(feature = "uu_paste")]
+            "paste" => uucore::output::capture_output(&mut stdout_buf, &mut stderr_buf, || {
+                uu_paste::uumain(os_args.into_iter())
+            }),
+
+            #[cfg(feature = "uu_join")]
+            "join" => uucore::output::capture_output(&mut stdout_buf, &mut stderr_buf, || {
+                uu_join::uumain(os_args.into_iter())
+            }),
+
+            #[cfg(feature = "uu_comm")]
+            "comm" => uucore::output::capture_output(&mut stdout_buf, &mut stderr_buf, || {
+                uu_comm::uumain(os_args.into_iter())
+            }),
+
+            #[cfg(feature = "uu_uniq")]
+            "uniq" => uucore::output::capture_output(&mut stdout_buf, &mut stderr_buf, || {
+                uu_uniq::uumain(os_args.into_iter())
+            }),
+
+            #[cfg(feature = "uu_tr")]
+            "tr" => uucore::output::capture_output(&mut stdout_buf, &mut stderr_buf, || {
+                uu_tr::uumain(os_args.into_iter())
+            }),
+
+            #[cfg(feature = "uu_expand")]
+            "expand" => uucore::output::capture_output(&mut stdout_buf, &mut stderr_buf, || {
+                uu_expand::uumain(os_args.into_iter())
+            }),
+
+            #[cfg(feature = "uu_unexpand")]
+            "unexpand" => uucore::output::capture_output(&mut stdout_buf, &mut stderr_buf, || {
+                uu_unexpand::uumain(os_args.into_iter())
+            }),
+
+            #[cfg(feature = "uu_fold")]
+            "fold" => uucore::output::capture_output(&mut stdout_buf, &mut stderr_buf, || {
+                uu_fold::uumain(os_args.into_iter())
+            }),
+
+            #[cfg(feature = "uu_fmt")]
+            "fmt" => uucore::output::capture_output(&mut stdout_buf, &mut stderr_buf, || {
+                uu_fmt::uumain(os_args.into_iter())
+            }),
+
+            #[cfg(feature = "uu_tee")]
+            "tee" => uucore::output::capture_output(&mut stdout_buf, &mut stderr_buf, || {
+                uu_tee::uumain(os_args.into_iter())
+            }),
+
+            // === File Operations (for completeness) ===
+            #[cfg(feature = "uu_cp")]
+            "cp" => uucore::output::capture_output(&mut stdout_buf, &mut stderr_buf, || {
+                uu_cp::uumain(os_args.into_iter())
+            }),
+
+            #[cfg(feature = "uu_mv")]
+            "mv" => uucore::output::capture_output(&mut stdout_buf, &mut stderr_buf, || {
+                uu_mv::uumain(os_args.into_iter())
+            }),
+
+            #[cfg(feature = "uu_rm")]
+            "rm" => uucore::output::capture_output(&mut stdout_buf, &mut stderr_buf, || {
+                uu_rm::uumain(os_args.into_iter())
+            }),
+
+            #[cfg(feature = "uu_mkdir")]
+            "mkdir" => uucore::output::capture_output(&mut stdout_buf, &mut stderr_buf, || {
+                uu_mkdir::uumain(os_args.into_iter())
+            }),
+
+            #[cfg(feature = "uu_rmdir")]
+            "rmdir" => uucore::output::capture_output(&mut stdout_buf, &mut stderr_buf, || {
+                uu_rmdir::uumain(os_args.into_iter())
+            }),
+
+            #[cfg(feature = "uu_touch")]
+            "touch" => uucore::output::capture_output(&mut stdout_buf, &mut stderr_buf, || {
+                uu_touch::uumain(os_args.into_iter())
+            }),
+
+            // === Checksums and Encoding ===
+            #[cfg(feature = "uu_base32")]
+            "base32" => uucore::output::capture_output(&mut stdout_buf, &mut stderr_buf, || {
+                uu_base32::uumain(os_args.into_iter())
+            }),
+
+            #[cfg(feature = "uu_base64")]
+            "base64" => uucore::output::capture_output(&mut stdout_buf, &mut stderr_buf, || {
+                uu_base64::uumain(os_args.into_iter())
+            }),
+
+            #[cfg(feature = "uu_md5sum")]
+            "md5sum" => uucore::output::capture_output(&mut stdout_buf, &mut stderr_buf, || {
+                uu_md5sum::uumain(os_args.into_iter())
+            }),
+
+            #[cfg(feature = "uu_sha1sum")]
+            "sha1sum" => uucore::output::capture_output(&mut stdout_buf, &mut stderr_buf, || {
+                uu_sha1sum::uumain(os_args.into_iter())
+            }),
+
+            #[cfg(feature = "uu_sha256sum")]
+            "sha256sum" => uucore::output::capture_output(&mut stdout_buf, &mut stderr_buf, || {
+                uu_sha256sum::uumain(os_args.into_iter())
+            }),
+
+            #[cfg(feature = "uu_sha384sum")]
+            "sha384sum" => uucore::output::capture_output(&mut stdout_buf, &mut stderr_buf, || {
+                uu_sha384sum::uumain(os_args.into_iter())
+            }),
+
+            #[cfg(feature = "uu_sha512sum")]
+            "sha512sum" => uucore::output::capture_output(&mut stdout_buf, &mut stderr_buf, || {
+                uu_sha512sum::uumain(os_args.into_iter())
+            }),
+
+            // === Time and Environment ===
+            #[cfg(feature = "uu_date")]
+            "date" => uucore::output::capture_output(&mut stdout_buf, &mut stderr_buf, || {
+                uu_date::uumain(os_args.into_iter())
+            }),
+
+            #[cfg(feature = "uu_printenv")]
+            "printenv" => uucore::output::capture_output(&mut stdout_buf, &mut stderr_buf, || {
+                uu_printenv::uumain(os_args.into_iter())
+            }),
+
+            // === Control/Status Commands (minimal output) ===
+            #[cfg(feature = "uu_sleep")]
+            "sleep" => uucore::output::capture_output(&mut stdout_buf, &mut stderr_buf, || {
+                uu_sleep::uumain(os_args.into_iter())
+            }),
+
+            #[cfg(feature = "uu_true")]
+            "true" => uucore::output::capture_output(&mut stdout_buf, &mut stderr_buf, || {
+                uu_true::uumain(os_args.into_iter())
+            }),
+
+            #[cfg(feature = "uu_false")]
+            "false" => uucore::output::capture_output(&mut stdout_buf, &mut stderr_buf, || {
+                uu_false::uumain(os_args.into_iter())
+            }),
+
             // For other commands, fall back to direct execution (they'll write to terminal)
             _ => {
                 return self

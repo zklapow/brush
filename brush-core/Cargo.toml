@@ -40,6 +40,8 @@ coreutils = [
     "uu_md5sum", "uu_sha1sum", "uu_sha256sum", "uu_sha384sum", "uu_sha512sum",
     # Time and Environment
     "uu_date", "uu_printenv",
+    # Control/Status Commands
+    "uu_sleep", "uu_true", "uu_false",
 ]
 
 [dependencies]
@@ -124,6 +126,11 @@ uu_sha512sum = { version = "0.6", path = "../../coreutils/src/uu/sha512sum", opt
 # Time and Environment
 uu_date = { version = "0.6", path = "../../coreutils/src/uu/date", optional = true }
 uu_printenv = { version = "0.6", path = "../../coreutils/src/uu/printenv", optional = true }
+
+# Control/Status Commands
+uu_sleep = { version = "0.6", path = "../../coreutils/src/uu/sleep", optional = true }
+uu_true = { version = "0.6", path = "../../coreutils/src/uu/true", optional = true }
+uu_false = { version = "0.6", path = "../../coreutils/src/uu/false", optional = true }
 
 uucore = { version = "0.6", path = "../../coreutils/src/uucore", optional = true }
 
