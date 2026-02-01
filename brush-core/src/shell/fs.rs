@@ -124,10 +124,15 @@ impl<SE: crate::extensions::ShellExtensions> crate::Shell<SE> {
         &self,
         candidate_name: S,
     ) -> Option<PathBuf> {
-        // WASM/WASI doesn't support spawning external processes
+        let name = candidate_name.as_ref();
+
+        // WASM/WASI: Check if this is a host command
         #[cfg(target_family = "wasm")]
         {
-            let _ = candidate_name;
+            // If it's a host command, return a dummy path to indicate it's executable
+            if crate::sys::process::is_host_command(name) {
+                return Some(PathBuf::from(name));
+            }
             return None;
         }
 
