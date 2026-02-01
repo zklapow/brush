@@ -82,8 +82,9 @@ cleanup() {
 trap cleanup EXIT
 
 # Run brush in wasmtime
-# Allow access to current directory
-wasmtime run \
+# Allow access to current directory and pass through BRUSH_HOST_COMMANDS
+/opt/homebrew/bin/wasmtime run \
+    --env "BRUSH_HOST_COMMANDS=$BRUSH_HOST_COMMANDS" \
     --dir="." \
     --dir="/tmp" \
     "/Users/zklapow/dev/src/brush/target/wasm32-wasip1/release/brush.wasm" \

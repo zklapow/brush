@@ -83,8 +83,8 @@ fn spawn_host_command(program: &str, command: &std::process::Command) -> std::io
             let response = std::fs::read_to_string(response_file)?;
             let _ = std::fs::remove_file(response_file);
 
-            // Parse response: exit_code\nstdout\n--STDOUT--\nstderr\n--END--\n
-            return parse_host_response(&response);
+            // Parse and write output directly to stdout/stderr
+            return parse_and_write_host_response(&response);
         }
         std::thread::sleep(std::time::Duration::from_millis(10));
     }
@@ -95,7 +95,8 @@ fn spawn_host_command(program: &str, command: &std::process::Command) -> std::io
     ))
 }
 
-fn parse_host_response(response: &str) -> std::io::Result<Child> {
+fn parse_and_write_host_response(response: &str) -> std::io::Result<Child> {
+    use std::io::Write;
     let mut lines = response.lines();
 
     // First line is exit code
@@ -104,31 +105,34 @@ fn parse_host_response(response: &str) -> std::io::Result<Child> {
         .and_then(|l| l.parse::<i32>().ok())
         .unwrap_or(1);
 
-    // Collect stdout until --STDOUT-- marker
-    let mut stdout = Vec::new();
+    // Write stdout directly to shell stdout
     for line in &mut lines {
         if line == "--STDOUT--" {
             break;
         }
-        stdout.extend_from_slice(line.as_bytes());
-        stdout.push(b'\n');
+        println!("{line}");
     }
 
-    // Collect stderr until --END-- marker
-    let mut stderr = Vec::new();
+    // Write stderr directly to shell stderr
+    let mut stderr_output = Vec::new();
     for line in &mut lines {
         if line == "--END--" {
             break;
         }
-        stderr.extend_from_slice(line.as_bytes());
-        stderr.push(b'\n');
+        eprintln!("{line}");
+        stderr_output.extend_from_slice(line.as_bytes());
+        stderr_output.push(b'\n');
     }
 
-    // Create exit status (simulate with default if needed)
+    // Flush output
+    let _ = std::io::stdout().flush();
+    let _ = std::io::stderr().flush();
+
+    // Create output with exit code
     let output = Output {
         status: ExitStatus::default(),
-        stdout,
-        stderr,
+        stdout: Vec::new(),
+        stderr: stderr_output,
     };
 
     Ok(Child {
