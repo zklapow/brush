@@ -58,6 +58,7 @@ experimental = ["experimental-builtins", "experimental-load"]
 experimental-builtins = ["dep:brush-experimental-builtins"]
 experimental-load = ["dep:serde_json", "brush-core/serde"]
 schema = ["dep:schemars"]
+coreutils = ["brush-core/coreutils"]
 
 [lints]
 workspace = true

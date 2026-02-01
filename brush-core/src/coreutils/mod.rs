@@ -1,85 +1,150 @@
-//! Coreutils dispatch - routes external commands to built-in coreutils implementations
+//! Coreutils integration for brush shell
 //!
-//! This module provides a busybox-style integration where coreutils are compiled
-//! directly into the brush shell binary.
+//! This module integrates uutils/coreutils into brush for WASM targets.
+//! Commands like cat, ls, echo, etc. are executed directly by calling
+//! their uumain() functions instead of spawning external processes.
 
-use std::collections::HashMap;
-use std::io::{Read, Write};
+use std::collections::HashSet;
+use std::ffi::OsString;
 
-/// Trait for coreutil implementations
-pub trait Coreutil: Send + Sync {
-    fn name(&self) -> &'static str;
-    fn run(
-        &self,
-        args: &[String],
-        env: &[(String, String)],
-        cwd: &std::path::Path,
-        stdin: &mut dyn Read,
-        stdout: &mut dyn Write,
-        stderr: &mut dyn Write,
-    ) -> i32;
-}
-
-/// Registry of available coreutils
+/// Registry of available coreutils commands
 pub struct CoreutilsRegistry {
-    commands: HashMap<String, Box<dyn Coreutil>>,
+    commands: HashSet<String>,
 }
 
 impl CoreutilsRegistry {
+    /// Create a new registry with all available coreutils registered
     pub fn new() -> Self {
-        let mut registry = Self {
-            commands: HashMap::new(),
-        };
-        registry.register_builtins();
-        registry
+        let mut commands = HashSet::new();
+
+        // Register all available coreutils
+        // Each utility is conditionally compiled based on feature flags
+
+        #[cfg(feature = "uu_cat")]
+        commands.insert("cat".to_string());
+
+        #[cfg(feature = "uu_cp")]
+        commands.insert("cp".to_string());
+
+        #[cfg(feature = "uu_echo")]
+        commands.insert("echo".to_string());
+
+        #[cfg(feature = "uu_head")]
+        commands.insert("head".to_string());
+
+        #[cfg(feature = "uu_ls")]
+        commands.insert("ls".to_string());
+
+        #[cfg(feature = "uu_mkdir")]
+        commands.insert("mkdir".to_string());
+
+        #[cfg(feature = "uu_mv")]
+        commands.insert("mv".to_string());
+
+        #[cfg(feature = "uu_pwd")]
+        commands.insert("pwd".to_string());
+
+        #[cfg(feature = "uu_rm")]
+        commands.insert("rm".to_string());
+
+        #[cfg(feature = "uu_rmdir")]
+        commands.insert("rmdir".to_string());
+
+        #[cfg(feature = "uu_sleep")]
+        commands.insert("sleep".to_string());
+
+        #[cfg(feature = "uu_tail")]
+        commands.insert("tail".to_string());
+
+        #[cfg(feature = "uu_touch")]
+        commands.insert("touch".to_string());
+
+        #[cfg(feature = "uu_wc")]
+        commands.insert("wc".to_string());
+
+        Self { commands }
     }
 
-    fn register_builtins(&mut self) {
-        // Register each coreutil here
-        // These are basic implementations for MVP
-        self.register(Box::new(LsCommand));
-        self.register(Box::new(CatCommand));
-        self.register(Box::new(EchoCommand));
-        self.register(Box::new(MkdirCommand));
-        self.register(Box::new(TouchCommand));
-        self.register(Box::new(RmCommand));
-        self.register(Box::new(CpCommand));
-        self.register(Box::new(MvCommand));
-        self.register(Box::new(PwdCommand));
-        self.register(Box::new(EnvCommand));
-        self.register(Box::new(HeadCommand));
-    }
-
-    pub fn register(&mut self, cmd: Box<dyn Coreutil>) {
-        self.commands.insert(cmd.name().to_string(), cmd);
-    }
-
-    pub fn dispatch(
-        &self,
-        name: &str,
-        args: &[String],
-        env: &[(String, String)],
-        cwd: &std::path::Path,
-        stdin: &mut dyn Read,
-        stdout: &mut dyn Write,
-        stderr: &mut dyn Write,
-    ) -> Option<i32> {
-        self.commands
-            .get(name)
-            .map(|cmd| cmd.run(args, env, cwd, stdin, stdout, stderr))
-    }
-
+    /// Check if a command is available in coreutils
     pub fn has_command(&self, name: &str) -> bool {
-        self.commands.contains_key(name)
+        self.commands.contains(name)
+    }
+
+    /// Execute a coreutils command by name
+    /// Returns the exit code from the command (0 for success, non-zero for error)
+    pub fn execute(&self, name: &str, args: Vec<String>) -> Option<i32> {
+        if !self.commands.contains(name) {
+            return None;
+        }
+
+        // Convert args to OsString iterator
+        let os_args: Vec<OsString> = args.into_iter().map(Into::into).collect();
+
+        // Dispatch to the appropriate utility
+        // uumain returns i32 directly due to #[uucore::main] attribute
+        let exit_code: i32 = match name {
+            #[cfg(feature = "uu_cat")]
+            "cat" => uu_cat::uumain(os_args.into_iter()),
+
+            #[cfg(feature = "uu_cp")]
+            "cp" => uu_cp::uumain(os_args.into_iter()),
+
+            #[cfg(feature = "uu_echo")]
+            "echo" => uu_echo::uumain(os_args.into_iter()),
+
+            #[cfg(feature = "uu_head")]
+            "head" => uu_head::uumain(os_args.into_iter()),
+
+            #[cfg(feature = "uu_ls")]
+            "ls" => uu_ls::uumain(os_args.into_iter()),
+
+            #[cfg(feature = "uu_mkdir")]
+            "mkdir" => uu_mkdir::uumain(os_args.into_iter()),
+
+            #[cfg(feature = "uu_mv")]
+            "mv" => uu_mv::uumain(os_args.into_iter()),
+
+            #[cfg(feature = "uu_pwd")]
+            "pwd" => uu_pwd::uumain(os_args.into_iter()),
+
+            #[cfg(feature = "uu_rm")]
+            "rm" => uu_rm::uumain(os_args.into_iter()),
+
+            #[cfg(feature = "uu_rmdir")]
+            "rmdir" => uu_rmdir::uumain(os_args.into_iter()),
+
+            #[cfg(feature = "uu_sleep")]
+            "sleep" => uu_sleep::uumain(os_args.into_iter()),
+
+            #[cfg(feature = "uu_tail")]
+            "tail" => uu_tail::uumain(os_args.into_iter()),
+
+            #[cfg(feature = "uu_touch")]
+            "touch" => uu_touch::uumain(os_args.into_iter()),
+
+            #[cfg(feature = "uu_wc")]
+            "wc" => uu_wc::uumain(os_args.into_iter()),
+
+            _ => return None,
+        };
+
+        Some(exit_code)
     }
 }
 
-// Helper function to resolve paths relative to cwd
-fn resolve_path(cwd: &std::path::Path, path: &str) -> std::path::PathBuf {
-    let p = std::path::Path::new(path);
-    if p.is_absolute() {
-        p.to_path_buf()
-    } else {
-        cwd.join(p)
+impl Default for CoreutilsRegistry {
+    fn default() -> Self {
+        Self::new()
     }
+}
+
+/// Check if coreutils support is available (WASM target only)
+pub fn is_coreutils_available() -> bool {
+    cfg!(target_family = "wasm")
+}
+
+/// Get list of available coreutils commands
+pub fn list_coreutils() -> Vec<String> {
+    let registry = CoreutilsRegistry::new();
+    registry.commands.iter().cloned().collect()
 }

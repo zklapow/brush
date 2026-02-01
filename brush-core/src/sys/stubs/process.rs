@@ -35,7 +35,34 @@ impl Child {
 pub(crate) fn spawn(command: std::process::Command) -> std::io::Result<Child> {
     let program = command.get_program().to_string_lossy().to_string();
 
-    // Check if this is a host command
+    // First, check if this is a coreutils command (WASM only)
+    #[cfg(target_family = "wasm")]
+    {
+        use crate::coreutils::CoreutilsRegistry;
+        static COREUTILS: std::sync::OnceLock<CoreutilsRegistry> = std::sync::OnceLock::new();
+
+        let coreutils = COREUTILS.get_or_init(CoreutilsRegistry::new);
+
+        if coreutils.has_command(&program) {
+            // Get command arguments (skip argv[0] which is the program name)
+            let args: Vec<String> = std::iter::once(program.clone())
+                .chain(command.get_args().map(|s| s.to_string_lossy().to_string()))
+                .collect();
+
+            // Execute the coreutil
+            if let Some(exit_code) = coreutils.execute(&program, args) {
+                return Ok(Child {
+                    output: Some(std::process::Output {
+                        status: std::process::ExitStatus::default(),
+                        stdout: Vec::new(),
+                        stderr: Vec::new(),
+                    }),
+                });
+            }
+        }
+    }
+
+    // Second, check if this is a host command
     if host_commands::is_host_command(&program) {
         return spawn_host_command(&program, &command);
     }

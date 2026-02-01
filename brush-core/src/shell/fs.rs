@@ -126,13 +126,23 @@ impl<SE: crate::extensions::ShellExtensions> crate::Shell<SE> {
     ) -> Option<PathBuf> {
         let name = candidate_name.as_ref();
 
-        // WASM/WASI: Check if this is a host command
+        // WASM/WASI: Check if this is a host command or coreutil
         #[cfg(target_family = "wasm")]
         {
-            // If it's a host command, return a dummy path to indicate it's executable
+            // Check if it's a host command
             if crate::sys::process::is_host_command(name) {
                 return Some(PathBuf::from(name));
             }
+
+            // Check if it's a coreutils command
+            use crate::coreutils::CoreutilsRegistry;
+            static COREUTILS: std::sync::OnceLock<CoreutilsRegistry> = std::sync::OnceLock::new();
+            let coreutils = COREUTILS.get_or_init(CoreutilsRegistry::new);
+
+            if coreutils.has_command(name) {
+                return Some(PathBuf::from(name));
+            }
+
             return None;
         }
 

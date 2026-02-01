@@ -1,6 +1,10 @@
 //! Core implementation of the brush shell. Implements the shell's abstraction, its interpreter, and
 //! various facilities used internally by the shell.
 
+// Coreutils integration for WASM targets
+#[cfg(target_family = "wasm")]
+pub mod coreutils;
+
 pub mod arithmetic;
 mod braceexpansion;
 pub mod builtins;

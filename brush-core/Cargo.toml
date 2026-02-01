@@ -19,6 +19,24 @@ workspace = true
 [features]
 default = []
 serde = ["dep:serde", "brush-parser/serde", "rpds/serde", "chrono/serde"]
+# Enable coreutils integration (WASM only)
+coreutils = [
+    "uu_cat",
+    "uu_cp", 
+    "uu_echo",
+    "uu_head",
+    "uu_ls",
+    "uu_mkdir",
+    "uu_mv",
+    "uu_pwd",
+    "uu_rm",
+    "uu_rmdir",
+    "uu_sleep",
+    "uu_tail",
+    "uu_touch",
+    "uu_wc",
+    "uucore",
+]
 
 [dependencies]
 async-recursion = "1.1.1"
@@ -46,6 +64,23 @@ tracing = "0.1.44"
 
 [target.'cfg(target_family = "wasm")'.dependencies]
 tokio = { version = "1.49.0", features = ["io-util", "macros", "rt", "sync"] }
+
+# Coreutils integration (WASM single binary approach)
+uu_cat = { version = "0.6", path = "../../coreutils/src/uu/cat", optional = true }
+uu_cp = { version = "0.6", path = "../../coreutils/src/uu/cp", optional = true }
+uu_echo = { version = "0.6", path = "../../coreutils/src/uu/echo", optional = true }
+uu_head = { version = "0.6", path = "../../coreutils/src/uu/head", optional = true }
+uu_ls = { version = "0.6", path = "../../coreutils/src/uu/ls", optional = true }
+uu_mkdir = { version = "0.6", path = "../../coreutils/src/uu/mkdir", optional = true }
+uu_mv = { version = "0.6", path = "../../coreutils/src/uu/mv", optional = true }
+uu_pwd = { version = "0.6", path = "../../coreutils/src/uu/pwd", optional = true }
+uu_rm = { version = "0.6", path = "../../coreutils/src/uu/rm", optional = true }
+uu_rmdir = { version = "0.6", path = "../../coreutils/src/uu/rmdir", optional = true }
+uu_sleep = { version = "0.6", path = "../../coreutils/src/uu/sleep", optional = true }
+uu_tail = { version = "0.6", path = "../../coreutils/src/uu/tail", optional = true }
+uu_touch = { version = "0.6", path = "../../coreutils/src/uu/touch", optional = true }
+uu_wc = { version = "0.6", path = "../../coreutils/src/uu/wc", optional = true }
+uucore = { version = "0.6", path = "../../coreutils/src/uucore", optional = true }
 
 [target.'cfg(any(unix, windows))'.dependencies]
 hostname = "0.4.2"
