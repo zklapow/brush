@@ -19,23 +19,27 @@ workspace = true
 [features]
 default = []
 serde = ["dep:serde", "brush-parser/serde", "rpds/serde", "chrono/serde"]
-# Enable coreutils integration (WASM only)
+# Enable coreutils integration (WASM only) - utilities brush doesn't have built-ins for
 coreutils = [
-    "uu_cat",
-    "uu_cp", 
-    "uu_echo",
-    "uu_head",
-    "uu_ls",
-    "uu_mkdir",
-    "uu_mv",
-    "uu_pwd",
-    "uu_rm",
-    "uu_rmdir",
-    "uu_sleep",
-    "uu_tail",
-    "uu_touch",
-    "uu_wc",
     "uucore",
+    # File Viewing and Manipulation
+    "uu_cat", "uu_head", "uu_tail", "uu_wc",
+    # File Operations
+    "uu_cp", "uu_mv", "uu_rm", "uu_mkdir", "uu_rmdir", "uu_touch",
+    # Directory Listing
+    "uu_ls",
+    # Path Manipulation
+    "uu_basename", "uu_dirname",
+    # Text Processing
+    "uu_cut", "uu_paste", "uu_join", "uu_comm", "uu_uniq",
+    "uu_tr", "uu_expand", "uu_unexpand", "uu_fold", "uu_fmt", "uu_tee",
+    # Sequencing and Generation
+    "uu_seq", "uu_yes",
+    # Checksums and Encoding
+    "uu_base32", "uu_base64",
+    "uu_md5sum", "uu_sha1sum", "uu_sha256sum", "uu_sha384sum", "uu_sha512sum",
+    # Time and Environment
+    "uu_date", "uu_printenv",
 ]
 
 [dependencies]
@@ -66,20 +70,61 @@ tracing = "0.1.44"
 tokio = { version = "1.49.0", features = ["io-util", "macros", "rt", "sync"] }
 
 # Coreutils integration (WASM single binary approach)
+# Only includes utilities that brush does NOT have as built-ins
+#
+# Brush built-ins (excluded): echo, pwd, cd, printf, test, true, false, sleep
+
+# File Viewing and Manipulation
 uu_cat = { version = "0.6", path = "../../coreutils/src/uu/cat", optional = true }
-uu_cp = { version = "0.6", path = "../../coreutils/src/uu/cp", optional = true }
-uu_echo = { version = "0.6", path = "../../coreutils/src/uu/echo", optional = true }
 uu_head = { version = "0.6", path = "../../coreutils/src/uu/head", optional = true }
-uu_ls = { version = "0.6", path = "../../coreutils/src/uu/ls", optional = true }
-uu_mkdir = { version = "0.6", path = "../../coreutils/src/uu/mkdir", optional = true }
-uu_mv = { version = "0.6", path = "../../coreutils/src/uu/mv", optional = true }
-uu_pwd = { version = "0.6", path = "../../coreutils/src/uu/pwd", optional = true }
-uu_rm = { version = "0.6", path = "../../coreutils/src/uu/rm", optional = true }
-uu_rmdir = { version = "0.6", path = "../../coreutils/src/uu/rmdir", optional = true }
-uu_sleep = { version = "0.6", path = "../../coreutils/src/uu/sleep", optional = true }
 uu_tail = { version = "0.6", path = "../../coreutils/src/uu/tail", optional = true }
-uu_touch = { version = "0.6", path = "../../coreutils/src/uu/touch", optional = true }
 uu_wc = { version = "0.6", path = "../../coreutils/src/uu/wc", optional = true }
+
+# File Operations
+uu_cp = { version = "0.6", path = "../../coreutils/src/uu/cp", optional = true }
+uu_mv = { version = "0.6", path = "../../coreutils/src/uu/mv", optional = true }
+uu_rm = { version = "0.6", path = "../../coreutils/src/uu/rm", optional = true }
+uu_mkdir = { version = "0.6", path = "../../coreutils/src/uu/mkdir", optional = true }
+uu_rmdir = { version = "0.6", path = "../../coreutils/src/uu/rmdir", optional = true }
+uu_touch = { version = "0.6", path = "../../coreutils/src/uu/touch", optional = true }
+
+# Directory Listing (complex - no brush built-in)
+uu_ls = { version = "0.6", path = "../../coreutils/src/uu/ls", optional = true }
+
+# Path Manipulation
+uu_basename = { version = "0.6", path = "../../coreutils/src/uu/basename", optional = true }
+uu_dirname = { version = "0.6", path = "../../coreutils/src/uu/dirname", optional = true }
+
+# Text Processing
+uu_cut = { version = "0.6", path = "../../coreutils/src/uu/cut", optional = true }
+uu_paste = { version = "0.6", path = "../../coreutils/src/uu/paste", optional = true }
+uu_join = { version = "0.6", path = "../../coreutils/src/uu/join", optional = true }
+uu_comm = { version = "0.6", path = "../../coreutils/src/uu/comm", optional = true }
+uu_uniq = { version = "0.6", path = "../../coreutils/src/uu/uniq", optional = true }
+uu_tr = { version = "0.6", path = "../../coreutils/src/uu/tr", optional = true }
+uu_expand = { version = "0.6", path = "../../coreutils/src/uu/expand", optional = true }
+uu_unexpand = { version = "0.6", path = "../../coreutils/src/uu/unexpand", optional = true }
+uu_fold = { version = "0.6", path = "../../coreutils/src/uu/fold", optional = true }
+uu_fmt = { version = "0.6", path = "../../coreutils/src/uu/fmt", optional = true }
+uu_tee = { version = "0.6", path = "../../coreutils/src/uu/tee", optional = true }
+
+# Sequencing and Generation
+uu_seq = { version = "0.6", path = "../../coreutils/src/uu/seq", optional = true }
+uu_yes = { version = "0.6", path = "../../coreutils/src/uu/yes", optional = true }
+
+# Checksums and Encoding
+uu_base32 = { version = "0.6", path = "../../coreutils/src/uu/base32", optional = true }
+uu_base64 = { version = "0.6", path = "../../coreutils/src/uu/base64", optional = true }
+uu_md5sum = { version = "0.6", path = "../../coreutils/src/uu/md5sum", optional = true }
+uu_sha1sum = { version = "0.6", path = "../../coreutils/src/uu/sha1sum", optional = true }
+uu_sha256sum = { version = "0.6", path = "../../coreutils/src/uu/sha256sum", optional = true }
+uu_sha384sum = { version = "0.6", path = "../../coreutils/src/uu/sha384sum", optional = true }
+uu_sha512sum = { version = "0.6", path = "../../coreutils/src/uu/sha512sum", optional = true }
+
+# Time and Environment
+uu_date = { version = "0.6", path = "../../coreutils/src/uu/date", optional = true }
+uu_printenv = { version = "0.6", path = "../../coreutils/src/uu/printenv", optional = true }
+
 uucore = { version = "0.6", path = "../../coreutils/src/uucore", optional = true }
 
 [target.'cfg(any(unix, windows))'.dependencies]

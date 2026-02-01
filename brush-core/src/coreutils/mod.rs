@@ -1,8 +1,11 @@
 //! Coreutils integration for brush shell
 //!
 //! This module integrates uutils/coreutils into brush for WASM targets.
-//! Commands like cat, ls, echo, etc. are executed directly by calling
-//! their uumain() functions instead of spawning external processes.
+//! Commands are executed directly by calling their uumain() functions
+//! instead of spawning external processes.
+//!
+//! NOTE: This only includes utilities that brush does NOT have as built-ins.
+//! Excluded: echo, pwd, cd, printf, test, true, false, sleep
 
 use std::collections::HashSet;
 use std::ffi::OsString;
@@ -17,50 +20,118 @@ impl CoreutilsRegistry {
     pub fn new() -> Self {
         let mut commands = HashSet::new();
 
-        // Register all available coreutils
-        // Each utility is conditionally compiled based on feature flags
-
+        // === File Viewing and Manipulation ===
         #[cfg(feature = "uu_cat")]
         commands.insert("cat".to_string());
-
-        #[cfg(feature = "uu_cp")]
-        commands.insert("cp".to_string());
-
-        #[cfg(feature = "uu_echo")]
-        commands.insert("echo".to_string());
 
         #[cfg(feature = "uu_head")]
         commands.insert("head".to_string());
 
-        #[cfg(feature = "uu_ls")]
-        commands.insert("ls".to_string());
+        #[cfg(feature = "uu_tail")]
+        commands.insert("tail".to_string());
 
-        #[cfg(feature = "uu_mkdir")]
-        commands.insert("mkdir".to_string());
+        #[cfg(feature = "uu_wc")]
+        commands.insert("wc".to_string());
+
+        // === File Operations ===
+        #[cfg(feature = "uu_cp")]
+        commands.insert("cp".to_string());
 
         #[cfg(feature = "uu_mv")]
         commands.insert("mv".to_string());
 
-        #[cfg(feature = "uu_pwd")]
-        commands.insert("pwd".to_string());
-
         #[cfg(feature = "uu_rm")]
         commands.insert("rm".to_string());
+
+        #[cfg(feature = "uu_mkdir")]
+        commands.insert("mkdir".to_string());
 
         #[cfg(feature = "uu_rmdir")]
         commands.insert("rmdir".to_string());
 
-        #[cfg(feature = "uu_sleep")]
-        commands.insert("sleep".to_string());
-
-        #[cfg(feature = "uu_tail")]
-        commands.insert("tail".to_string());
-
         #[cfg(feature = "uu_touch")]
         commands.insert("touch".to_string());
 
-        #[cfg(feature = "uu_wc")]
-        commands.insert("wc".to_string());
+        // === Directory Listing ===
+        #[cfg(feature = "uu_ls")]
+        commands.insert("ls".to_string());
+
+        // === Path Manipulation ===
+        #[cfg(feature = "uu_basename")]
+        commands.insert("basename".to_string());
+
+        #[cfg(feature = "uu_dirname")]
+        commands.insert("dirname".to_string());
+
+        // === Text Processing ===
+        #[cfg(feature = "uu_cut")]
+        commands.insert("cut".to_string());
+
+        #[cfg(feature = "uu_paste")]
+        commands.insert("paste".to_string());
+
+        #[cfg(feature = "uu_join")]
+        commands.insert("join".to_string());
+
+        #[cfg(feature = "uu_comm")]
+        commands.insert("comm".to_string());
+
+        #[cfg(feature = "uu_uniq")]
+        commands.insert("uniq".to_string());
+
+        #[cfg(feature = "uu_tr")]
+        commands.insert("tr".to_string());
+
+        #[cfg(feature = "uu_expand")]
+        commands.insert("expand".to_string());
+
+        #[cfg(feature = "uu_unexpand")]
+        commands.insert("unexpand".to_string());
+
+        #[cfg(feature = "uu_fold")]
+        commands.insert("fold".to_string());
+
+        #[cfg(feature = "uu_fmt")]
+        commands.insert("fmt".to_string());
+
+        #[cfg(feature = "uu_tee")]
+        commands.insert("tee".to_string());
+
+        // === Sequencing and Generation ===
+        #[cfg(feature = "uu_seq")]
+        commands.insert("seq".to_string());
+
+        #[cfg(feature = "uu_yes")]
+        commands.insert("yes".to_string());
+
+        // === Checksums and Encoding ===
+        #[cfg(feature = "uu_base32")]
+        commands.insert("base32".to_string());
+
+        #[cfg(feature = "uu_base64")]
+        commands.insert("base64".to_string());
+
+        #[cfg(feature = "uu_md5sum")]
+        commands.insert("md5sum".to_string());
+
+        #[cfg(feature = "uu_sha1sum")]
+        commands.insert("sha1sum".to_string());
+
+        #[cfg(feature = "uu_sha256sum")]
+        commands.insert("sha256sum".to_string());
+
+        #[cfg(feature = "uu_sha384sum")]
+        commands.insert("sha384sum".to_string());
+
+        #[cfg(feature = "uu_sha512sum")]
+        commands.insert("sha512sum".to_string());
+
+        // === Time and Environment ===
+        #[cfg(feature = "uu_date")]
+        commands.insert("date".to_string());
+
+        #[cfg(feature = "uu_printenv")]
+        commands.insert("printenv".to_string());
 
         Self { commands }
     }
@@ -72,6 +143,7 @@ impl CoreutilsRegistry {
 
     /// Execute a coreutils command by name
     /// Returns the exit code from the command (0 for success, non-zero for error)
+    #[allow(clippy::too_many_lines)]
     pub fn execute(&self, name: &str, args: Vec<String>) -> Option<i32> {
         if !self.commands.contains(name) {
             return None;
@@ -83,47 +155,118 @@ impl CoreutilsRegistry {
         // Dispatch to the appropriate utility
         // uumain returns i32 directly due to #[uucore::main] attribute
         let exit_code: i32 = match name {
+            // === File Viewing and Manipulation ===
             #[cfg(feature = "uu_cat")]
             "cat" => uu_cat::uumain(os_args.into_iter()),
-
-            #[cfg(feature = "uu_cp")]
-            "cp" => uu_cp::uumain(os_args.into_iter()),
-
-            #[cfg(feature = "uu_echo")]
-            "echo" => uu_echo::uumain(os_args.into_iter()),
 
             #[cfg(feature = "uu_head")]
             "head" => uu_head::uumain(os_args.into_iter()),
 
-            #[cfg(feature = "uu_ls")]
-            "ls" => uu_ls::uumain(os_args.into_iter()),
+            #[cfg(feature = "uu_tail")]
+            "tail" => uu_tail::uumain(os_args.into_iter()),
 
-            #[cfg(feature = "uu_mkdir")]
-            "mkdir" => uu_mkdir::uumain(os_args.into_iter()),
+            #[cfg(feature = "uu_wc")]
+            "wc" => uu_wc::uumain(os_args.into_iter()),
+
+            // === File Operations ===
+            #[cfg(feature = "uu_cp")]
+            "cp" => uu_cp::uumain(os_args.into_iter()),
 
             #[cfg(feature = "uu_mv")]
             "mv" => uu_mv::uumain(os_args.into_iter()),
 
-            #[cfg(feature = "uu_pwd")]
-            "pwd" => uu_pwd::uumain(os_args.into_iter()),
-
             #[cfg(feature = "uu_rm")]
             "rm" => uu_rm::uumain(os_args.into_iter()),
+
+            #[cfg(feature = "uu_mkdir")]
+            "mkdir" => uu_mkdir::uumain(os_args.into_iter()),
 
             #[cfg(feature = "uu_rmdir")]
             "rmdir" => uu_rmdir::uumain(os_args.into_iter()),
 
-            #[cfg(feature = "uu_sleep")]
-            "sleep" => uu_sleep::uumain(os_args.into_iter()),
-
-            #[cfg(feature = "uu_tail")]
-            "tail" => uu_tail::uumain(os_args.into_iter()),
-
             #[cfg(feature = "uu_touch")]
             "touch" => uu_touch::uumain(os_args.into_iter()),
 
-            #[cfg(feature = "uu_wc")]
-            "wc" => uu_wc::uumain(os_args.into_iter()),
+            // === Directory Listing ===
+            #[cfg(feature = "uu_ls")]
+            "ls" => uu_ls::uumain(os_args.into_iter()),
+
+            // === Path Manipulation ===
+            #[cfg(feature = "uu_basename")]
+            "basename" => uu_basename::uumain(os_args.into_iter()),
+
+            #[cfg(feature = "uu_dirname")]
+            "dirname" => uu_dirname::uumain(os_args.into_iter()),
+
+            // === Text Processing ===
+            #[cfg(feature = "uu_cut")]
+            "cut" => uu_cut::uumain(os_args.into_iter()),
+
+            #[cfg(feature = "uu_paste")]
+            "paste" => uu_paste::uumain(os_args.into_iter()),
+
+            #[cfg(feature = "uu_join")]
+            "join" => uu_join::uumain(os_args.into_iter()),
+
+            #[cfg(feature = "uu_comm")]
+            "comm" => uu_comm::uumain(os_args.into_iter()),
+
+            #[cfg(feature = "uu_uniq")]
+            "uniq" => uu_uniq::uumain(os_args.into_iter()),
+
+            #[cfg(feature = "uu_tr")]
+            "tr" => uu_tr::uumain(os_args.into_iter()),
+
+            #[cfg(feature = "uu_expand")]
+            "expand" => uu_expand::uumain(os_args.into_iter()),
+
+            #[cfg(feature = "uu_unexpand")]
+            "unexpand" => uu_unexpand::uumain(os_args.into_iter()),
+
+            #[cfg(feature = "uu_fold")]
+            "fold" => uu_fold::uumain(os_args.into_iter()),
+
+            #[cfg(feature = "uu_fmt")]
+            "fmt" => uu_fmt::uumain(os_args.into_iter()),
+
+            #[cfg(feature = "uu_tee")]
+            "tee" => uu_tee::uumain(os_args.into_iter()),
+
+            // === Sequencing and Generation ===
+            #[cfg(feature = "uu_seq")]
+            "seq" => uu_seq::uumain(os_args.into_iter()),
+
+            #[cfg(feature = "uu_yes")]
+            "yes" => uu_yes::uumain(os_args.into_iter()),
+
+            // === Checksums and Encoding ===
+            #[cfg(feature = "uu_base32")]
+            "base32" => uu_base32::uumain(os_args.into_iter()),
+
+            #[cfg(feature = "uu_base64")]
+            "base64" => uu_base64::uumain(os_args.into_iter()),
+
+            #[cfg(feature = "uu_md5sum")]
+            "md5sum" => uu_md5sum::uumain(os_args.into_iter()),
+
+            #[cfg(feature = "uu_sha1sum")]
+            "sha1sum" => uu_sha1sum::uumain(os_args.into_iter()),
+
+            #[cfg(feature = "uu_sha256sum")]
+            "sha256sum" => uu_sha256sum::uumain(os_args.into_iter()),
+
+            #[cfg(feature = "uu_sha384sum")]
+            "sha384sum" => uu_sha384sum::uumain(os_args.into_iter()),
+
+            #[cfg(feature = "uu_sha512sum")]
+            "sha512sum" => uu_sha512sum::uumain(os_args.into_iter()),
+
+            // === Time and Environment ===
+            #[cfg(feature = "uu_date")]
+            "date" => uu_date::uumain(os_args.into_iter()),
+
+            #[cfg(feature = "uu_printenv")]
+            "printenv" => uu_printenv::uumain(os_args.into_iter()),
 
             _ => return None,
         };
