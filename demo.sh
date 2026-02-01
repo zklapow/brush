@@ -1,22 +1,10 @@
 #!/bin/bash
 # Demo script for WASM brush coreutils pipeline support
-# Run with: ./demo.sh [regular|wizer]
-#   ./demo.sh         - Use regular brush.wasm (default)
-#   ./demo.sh wizer   - Use wizer-optimized brush-wizer.wasm
+# Run with: ./demo.sh
 
 set -e
 
-# Allow user to select which version to test
-VERSION="${1:-regular}"
-
-if [ "$VERSION" = "wizer" ]; then
-    BRUSH_WASM="/Users/zklapow/dev/src/brush/target/wizer/brush-wizer.wasm"
-    VERSION_LABEL="Wizer-Optimized"
-else
-    BRUSH_WASM="/Users/zklapow/dev/src/brush/target/wasm32-wasip1/release/brush.wasm"
-    VERSION_LABEL="Regular"
-fi
-
+BRUSH_WASM="/Users/zklapow/dev/src/brush/target/wasm32-wasip1/release/brush.wasm"
 WASMtime="/opt/homebrew/bin/wasmtime"
 
 # Array to store execution times
@@ -25,8 +13,6 @@ declare -a EXEC_CMDS
 
 echo "=========================================="
 echo "WASM Brush Coreutils Pipeline Demo"
-echo "Version: $VERSION_LABEL"
-echo "Binary: $BRUSH_WASM"
 echo "=========================================="
 echo ""
 
@@ -214,17 +200,8 @@ echo "- Output capture allows chaining commands"
 echo "- Temp files pass data between commands"
 echo "- Can run shell scripts from mounted VFS"
 echo ""
-echo "To run with regular version:"
-echo "  ./demo.sh"
-echo ""
-echo "To run with wizer-optimized version:"
-echo "  ./demo.sh wizer"
-echo ""
 echo "To run individual commands:"
 echo "  wasmtime run --dir=/tmp $BRUSH_WASM -c 'your command here'"
 echo ""
 echo "To run a script file:"
 echo "  wasmtime run --dir=/tmp $BRUSH_WASM /path/to/script.sh"
-echo ""
-echo "To build wizer-optimized version:"
-echo "  ./build-wizer.sh"
