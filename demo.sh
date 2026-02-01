@@ -96,7 +96,7 @@ echo ""
 
 run_cmd "seq 1 2 10" "Odd numbers 1-9"
 run_cmd "seq 5 | uniq" "Unique lines (demo)"
-run_cmd "seq 5 | comm - <(seq 3 7)" "Compare sequences (may fail)"
+run_cmd "seq 5 | paste -sd+ | bc" "Sum numbers (may fail without bc)"
 run_cmd "date" "Current date"
 run_cmd "printenv | head -3" "First 3 environment variables"
 
