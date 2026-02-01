@@ -156,8 +156,64 @@ mod unix {
                 criterion::BatchSize::SmallInput,
             );
         });
+
+        // WASM Coreutils Benchmarks
+        #[cfg(feature = "coreutils")]
+        bench_wasm_coreutils(c, &rt);
     }
-}
+
+    #[cfg(feature = "coreutils")]
+    fn bench_wasm_coreutils(c: &mut Criterion, rt: &tokio::runtime::Runtime) {
+        use std::time::Instant;
+        
+        // Benchmark CoreutilsRegistry initialization
+        c.bench_function("coreutils_registry_init", |b| {
+            b.iter(|| {
+                let _registry = brush_core::coreutils::CoreutilsRegistry::new();
+            });
+        });
+
+        // Benchmark individual coreutils commands
+        c.bench_function("coreutils_seq_10", |b| {
+            b.iter(|| {
+                let registry = brush_core::coreutils::CoreutilsRegistry::new();
+                let start = Instant::now();
+                let _ = registry.execute_with_capture("seq", vec!["seq".to_string(), "10".to_string()]);
+                start.elapsed()
+            });
+        });
+
+        c.bench_function("coreutils_head_5", |b| {
+            b.iter(|| {
+                let registry = brush_core::coreutils::CoreutilsRegistry::new();
+                let _ = registry.execute_with_capture("head", vec!["head".to_string(), "-5".to_string(), "/tmp/test_lines.txt".to_string()]);
+            });
+        });
+
+        c.bench_function("coreutils_wc_l", |b| {
+            b.iter(|| {
+                let registry = brush_core::coreutils::CoreutilsRegistry::new();
+                let _ = registry.execute_with_capture("wc", vec!["wc".to_string(), "-l".to_string(), "/tmp/test_lines.txt".to_string()]);
+            });
+        });
+
+        // Benchmark pipeline: seq | head
+        c.bench_function("coreutils_pipeline_seq_head", |b| {
+            b.iter(|| {
+                let registry = brush_core::coreutils::CoreutilsRegistry::new();
+                
+                // First command: seq 5
+                let (_, stdout, _) = registry.execute_with_capture("seq", vec!["seq".to_string(), "5".to_string()])
+                    .unwrap_or((0, Vec::new(), Vec::new()));
+                
+                // Write to temp file (simulating pipeline)
+                std::fs::write("/tmp/.bench_pipeline", &stdout).ok();
+                
+                // Second command: head -3
+                let _ = registry.execute_with_capture("head", vec!["head".to_string(), "-3".to_string(), "/tmp/.bench_pipeline".to_string()]);
+            });
+        });
+    }
 
 #[cfg(unix)]
 criterion::criterion_group! {

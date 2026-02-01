@@ -49,6 +49,11 @@ name = "shell"
 path = "benches/shell.rs"
 harness = false
 
+[[bench]]
+name = "wasm_init"
+path = "benches/wasm_init.rs"
+harness = false
+
 [features]
 default = ["basic", "reedline", "minimal"]
 basic = ["brush-interactive/basic"]
@@ -129,3 +134,5 @@ walkdir = "2.5.0"
 
 [target.'cfg(unix)'.dev-dependencies]
 nix = { version = "0.31.1" }
+wasmtime = { version = "29.0.0", features = ["cranelift"] }
+wasmtime-wasi = "29.0.0"

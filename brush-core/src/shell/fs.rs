@@ -124,14 +124,14 @@ impl<SE: crate::extensions::ShellExtensions> crate::Shell<SE> {
         &self,
         candidate_name: S,
     ) -> Option<PathBuf> {
-        let name = candidate_name.as_ref();
+        let _name = candidate_name.as_ref();
 
         // WASM/WASI: Check if this is a host command or coreutil
         #[cfg(target_family = "wasm")]
         {
             // Check if it's a host command
-            if crate::sys::process::is_host_command(name) {
-                return Some(PathBuf::from(name));
+            if crate::sys::process::is_host_command(_name) {
+                return Some(PathBuf::from(_name));
             }
 
             // Check if it's a coreutils command

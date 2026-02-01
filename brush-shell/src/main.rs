@@ -2,7 +2,7 @@
 
 /// Wizer initialization function - pre-initializes coreutils registry
 /// This is called by wizer at build time to snapshot initialized state
-#[cfg(feature = "coreutils")]
+#[cfg(all(target_family = "wasm", feature = "coreutils"))]
 #[unsafe(export_name = "wizer.initialize")]
 pub extern "C" fn wizer_initialize() {
     // Pre-build the coreutils registry to initialize all 38 commands
