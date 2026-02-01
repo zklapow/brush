@@ -16,6 +16,19 @@ use crate::{
 /// Type for storing a key bindings helper.
 pub type KeyBindingsHelper = Arc<Mutex<dyn interfaces::KeyBindings>>;
 
+/// Returns the default working directory for the shell.
+#[cfg(target_family = "wasm")]
+fn get_default_working_dir() -> std::io::Result<PathBuf> {
+    // WASI doesn't support std::env::current_dir(), so default to root
+    Ok(PathBuf::from("/"))
+}
+
+/// Returns the default working directory for the shell.
+#[cfg(not(target_family = "wasm"))]
+fn get_default_working_dir() -> std::io::Result<PathBuf> {
+    std::env::current_dir()
+}
+
 /// Type alias for shell file descriptors.
 pub type ShellFd = i32;
 
@@ -207,7 +220,9 @@ impl<SE: extensions::ShellExtensions> Shell<SE> {
             args: options.shell_args.unwrap_or_default(),
             version: options.shell_version,
             product_display_str: options.shell_product_display_str,
-            working_dir: options.working_dir.map_or_else(std::env::current_dir, Ok)?,
+            working_dir: options
+                .working_dir
+                .map_or_else(get_default_working_dir, Ok)?,
             builtins: options.builtins,
             key_bindings: options.key_bindings,
             ..Self::default()

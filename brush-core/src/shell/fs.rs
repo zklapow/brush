@@ -119,10 +119,18 @@ impl<SE: crate::extensions::ShellExtensions> crate::Shell<SE> {
     /// # Arguments
     ///
     /// * `candidate_name` - The name of the file to look for.
+    #[allow(unreachable_code)]
     pub fn find_first_executable_in_path<S: AsRef<str>>(
         &self,
         candidate_name: S,
     ) -> Option<PathBuf> {
+        // WASM/WASI doesn't support spawning external processes
+        #[cfg(target_family = "wasm")]
+        {
+            let _ = candidate_name;
+            return None;
+        }
+
         let path = self.env_str("PATH").unwrap_or_default();
         for one_dir in std::env::split_paths(path.as_ref()) {
             let candidate_path = one_dir.join(candidate_name.as_ref());
