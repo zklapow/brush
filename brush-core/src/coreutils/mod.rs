@@ -141,7 +141,7 @@ impl CoreutilsRegistry {
         self.commands.contains(name)
     }
 
-    /// Execute a coreutils command by name
+    /// Execute a coreutils command by name (writes directly to stdout/stderr)
     /// Returns the exit code from the command (0 for success, non-zero for error)
     #[allow(clippy::too_many_lines)]
     pub fn execute(&self, name: &str, args: Vec<String>) -> Option<i32> {
@@ -272,6 +272,92 @@ impl CoreutilsRegistry {
         };
 
         Some(exit_code)
+    }
+
+    /// Execute a coreutils command with captured output (for use in pipes)
+    /// Returns (exit_code, stdout_bytes, stderr_bytes)
+    #[allow(clippy::too_many_lines)]
+    pub fn execute_with_capture(
+        &self,
+        name: &str,
+        args: Vec<String>,
+    ) -> Option<(i32, Vec<u8>, Vec<u8>)> {
+        if !self.commands.contains(name) {
+            return None;
+        }
+
+        // Convert args to OsString iterator
+        let os_args: Vec<OsString> = args.into_iter().map(Into::into).collect();
+
+        let mut stdout_buf = Vec::new();
+        let mut stderr_buf = Vec::new();
+
+        // Use uucore's output capture system
+        let exit_code: i32 = match name {
+            // === File Viewing and Manipulation ===
+            #[cfg(feature = "uu_cat")]
+            "cat" => uucore::output::capture_output(&mut stdout_buf, &mut stderr_buf, || {
+                uu_cat::uumain(os_args.into_iter())
+            }),
+
+            #[cfg(feature = "uu_head")]
+            "head" => uucore::output::capture_output(&mut stdout_buf, &mut stderr_buf, || {
+                uu_head::uumain(os_args.into_iter())
+            }),
+
+            #[cfg(feature = "uu_tail")]
+            "tail" => uucore::output::capture_output(&mut stdout_buf, &mut stderr_buf, || {
+                uu_tail::uumain(os_args.into_iter())
+            }),
+
+            #[cfg(feature = "uu_wc")]
+            "wc" => uucore::output::capture_output(&mut stdout_buf, &mut stderr_buf, || {
+                uu_wc::uumain(os_args.into_iter())
+            }),
+
+            // === Directory Listing ===
+            #[cfg(feature = "uu_ls")]
+            "ls" => uucore::output::capture_output(&mut stdout_buf, &mut stderr_buf, || {
+                uu_ls::uumain(os_args.into_iter())
+            }),
+
+            // === Path Manipulation ===
+            #[cfg(feature = "uu_basename")]
+            "basename" => uucore::output::capture_output(&mut stdout_buf, &mut stderr_buf, || {
+                uu_basename::uumain(os_args.into_iter())
+            }),
+
+            #[cfg(feature = "uu_dirname")]
+            "dirname" => uucore::output::capture_output(&mut stdout_buf, &mut stderr_buf, || {
+                uu_dirname::uumain(os_args.into_iter())
+            }),
+
+            // === Sequencing and Generation ===
+            #[cfg(feature = "uu_seq")]
+            "seq" => uucore::output::capture_output(&mut stdout_buf, &mut stderr_buf, || {
+                uu_seq::uumain(os_args.into_iter())
+            }),
+
+            #[cfg(feature = "uu_yes")]
+            "yes" => uucore::output::capture_output(&mut stdout_buf, &mut stderr_buf, || {
+                uu_yes::uumain(os_args.into_iter())
+            }),
+
+            // For other commands, fall back to direct execution (they'll write to terminal)
+            _ => {
+                return self
+                    .execute(
+                        name,
+                        os_args
+                            .into_iter()
+                            .map(|s| s.to_string_lossy().to_string())
+                            .collect(),
+                    )
+                    .map(|code| (code, Vec::new(), Vec::new()));
+            }
+        };
+
+        Some((exit_code, stdout_buf, stderr_buf))
     }
 }
 

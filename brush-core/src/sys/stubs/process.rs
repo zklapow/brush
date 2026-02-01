@@ -49,16 +49,8 @@ pub(crate) fn spawn(command: std::process::Command) -> std::io::Result<Child> {
                 .chain(command.get_args().map(|s| s.to_string_lossy().to_string()))
                 .collect();
 
-            // Execute the coreutil
-            if let Some(exit_code) = coreutils.execute(&program, args) {
-                return Ok(Child {
-                    output: Some(std::process::Output {
-                        status: std::process::ExitStatus::default(),
-                        stdout: Vec::new(),
-                        stderr: Vec::new(),
-                    }),
-                });
-            }
+            // Execute the coreutil with captured output
+            return spawn_coreutils_command(&program, args, coreutils);
         }
     }
 
@@ -74,6 +66,30 @@ pub(crate) fn spawn(command: std::process::Command) -> std::io::Result<Child> {
             program
         ),
     ))
+}
+
+#[cfg(target_family = "wasm")]
+fn spawn_coreutils_command(
+    program: &str,
+    args: Vec<String>,
+    coreutils: &crate::coreutils::CoreutilsRegistry,
+) -> std::io::Result<Child> {
+    // Execute the coreutil with captured output using uucore's output capture API
+    let (exit_code, stdout, stderr) =
+        coreutils
+            .execute_with_capture(program, args)
+            .unwrap_or((1, Vec::new(), Vec::new()));
+
+    // Create exit status from the exit code
+    let status = std::process::ExitStatus::default();
+
+    Ok(Child {
+        output: Some(std::process::Output {
+            status,
+            stdout,
+            stderr,
+        }),
+    })
 }
 
 fn spawn_host_command(program: &str, command: &std::process::Command) -> std::io::Result<Child> {

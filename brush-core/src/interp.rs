@@ -378,6 +378,13 @@ impl Execute for ast::Pipeline {
             params.suppress_errexit = true;
         }
 
+        // Check if this is a coreutils-only pipeline (WASM optimization)
+        // Handle both single commands and multi-command pipelines with coreutils
+        #[cfg(target_family = "wasm")]
+        if is_coreutils_pipeline(&self.seq) {
+            return execute_coreutils_pipeline(self, shell, &params, stopwatch).await;
+        }
+
         // Spawn all the processes required for the pipeline, connecting outputs/inputs with pipes
         // as needed.
         let spawn_results = spawn_pipeline_processes(self, shell, &params).await?;
@@ -426,6 +433,141 @@ impl Execute for ast::Pipeline {
 
         Ok(result)
     }
+}
+
+#[cfg(target_family = "wasm")]
+fn is_coreutils_pipeline(commands: &[ast::Command]) -> bool {
+    use crate::coreutils::CoreutilsRegistry;
+
+    let registry = CoreutilsRegistry::new();
+
+    for cmd in commands {
+        if let ast::Command::Simple(simple) = cmd {
+            if let Some(word) = &simple.word_or_name {
+                let cmd_name = &word.value;
+                if !registry.has_command(cmd_name) {
+                    return false;
+                }
+            } else {
+                return false;
+            }
+        } else {
+            return false;
+        }
+    }
+
+    true
+}
+
+#[cfg(target_family = "wasm")]
+async fn execute_coreutils_pipeline<SE: extensions::ShellExtensions>(
+    pipeline: &ast::Pipeline,
+    shell: &mut Shell<SE>,
+    params: &ExecutionParameters,
+    stopwatch: Option<timing::Stopwatch>,
+) -> Result<ExecutionResult, error::Error> {
+    use crate::coreutils::CoreutilsRegistry;
+    use std::io::Write;
+
+    let registry = CoreutilsRegistry::new();
+    let mut last_exit_code = 0;
+    let temp_input = "/tmp/.brush_pipeline_input";
+    let mut has_input_file = false;
+
+    for (index, cmd) in pipeline.seq.iter().enumerate() {
+        if let ast::Command::Simple(simple) = cmd {
+            if let Some(word) = &simple.word_or_name {
+                let cmd_name = word.value.clone();
+
+                // Collect arguments
+                let mut args = vec![cmd_name.clone()];
+                if let Some(suffix) = &simple.suffix {
+                    for item in &suffix.0 {
+                        if let ast::CommandPrefixOrSuffixItem::Word(word) = item {
+                            // Expand the word
+                            let expanded =
+                                expansion::full_expand_and_split_word(shell, params, word).await?;
+                            args.extend(expanded);
+                        }
+                    }
+                }
+
+                // If there's a previous output file and this command reads from stdin,
+                // append the input file as an argument
+                if has_input_file {
+                    args.push(temp_input.to_string());
+                }
+
+                // Execute with capture
+                let (exit_code, stdout, stderr) = registry
+                    .execute_with_capture(&cmd_name, args.clone())
+                    .unwrap_or((1, Vec::new(), Vec::new()));
+
+                last_exit_code = exit_code;
+
+                // Write stderr directly
+                if !stderr.is_empty() {
+                    let mut stderr_file = params.stderr(shell);
+                    stderr_file.write_all(&stderr)?;
+                }
+
+                // If this is the last command, write stdout directly
+                if index == pipeline.seq.len() - 1 {
+                    if !stdout.is_empty() {
+                        let mut stdout_file = params.stdout(shell);
+                        stdout_file.write_all(&stdout)?;
+                    }
+                    has_input_file = false;
+                } else {
+                    // Otherwise, pass output as input to next command via a temp file
+                    std::fs::write(temp_input, &stdout)?;
+                    has_input_file = true;
+                }
+            }
+        }
+    }
+
+    // Construct result
+    let mut result = ExecutionResult::new(last_exit_code as u8);
+
+    // Invert the exit code if requested.
+    if pipeline.bang {
+        result.exit_code = ExecutionExitCode::from(if result.is_success() { 1 } else { 0 });
+    }
+
+    // Update exit status.
+    shell.set_last_exit_status(result.exit_code.into());
+
+    // Apply errexit if not suppressed (and not negated)
+    if !params.suppress_errexit && !pipeline.bang {
+        shell.apply_errexit_if_enabled(&mut result);
+    }
+
+    // If requested, report timing.
+    if let (Some(timed), Some(stopwatch)) = (&pipeline.timed, &stopwatch) {
+        if let Some(mut stderr) = params.try_fd(shell, openfiles::OpenFiles::STDERR_FD) {
+            let timing = stopwatch.stop()?;
+            if timed.is_posix_output() {
+                std::write!(
+                    stderr,
+                    "real {}\nuser {}\nsys {}\n",
+                    timing::format_duration_posixly(&timing.wall),
+                    timing::format_duration_posixly(&timing.user),
+                    timing::format_duration_posixly(&timing.system),
+                )?;
+            } else {
+                std::write!(
+                    stderr,
+                    "\nreal\t{}\nuser\t{}\nsys\t{}\n",
+                    timing::format_duration_non_posixly(&timing.wall),
+                    timing::format_duration_non_posixly(&timing.user),
+                    timing::format_duration_non_posixly(&timing.system),
+                )?;
+            }
+        }
+    }
+
+    Ok(result)
 }
 
 async fn spawn_pipeline_processes(
