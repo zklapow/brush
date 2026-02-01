@@ -4,6 +4,9 @@
 
 # Usage: ./brush-host-wrapper.sh [brush-args...]
 
+# Track the original directory where the wrapper was invoked
+ORIGINAL_DIR="$(pwd)"
+
 # Set host commands that should be executed on the host system
 # Add more commands as needed, separated by commas
 export BRUSH_HOST_COMMANDS="git,ssh,curl,wget,npm,node,python,python3,cargo,go,rustc,docker,kubectl"
@@ -40,12 +43,12 @@ handle_host_commands() {
                 fi
             done <<< "$request"
             
-            # Execute the command
+            # Execute the command in the original directory
             local stdout_file=$(mktemp)
             local stderr_file=$(mktemp)
             
             if command -v "$program" &> /dev/null; then
-                "$program" "${args[@]}" > "$stdout_file" 2> "$stderr_file"
+                (cd "$ORIGINAL_DIR" && "$program" "${args[@]}" > "$stdout_file" 2> "$stderr_file")
                 local exit_code=$?
             else
                 echo "Command not found: $program" > "$stderr_file"
@@ -73,6 +76,9 @@ handle_host_commands() {
 # Start host command handler in background
 handle_host_commands &
 HOST_HANDLER_PID=$!
+
+# Wait for handler to be ready
+sleep 0.1
 
 # Cleanup function
 cleanup() {
