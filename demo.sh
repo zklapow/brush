@@ -7,6 +7,10 @@ set -e
 BRUSH_WASM="/Users/zklapow/dev/src/brush/target/wasm32-wasip1/release/brush.wasm"
 WASMtime="/opt/homebrew/bin/wasmtime"
 
+# Array to store execution times
+declare -a EXEC_TIMES
+declare -a EXEC_CMDS
+
 echo "=========================================="
 echo "WASM Brush Coreutils Pipeline Demo"
 echo "=========================================="
@@ -18,8 +22,19 @@ run_cmd() {
     echo "Command: $cmd"
     echo "Description: $desc"
     echo "Output:"
+    
+    # Time the command execution
+    local start_time=$(date +%s%N)
     $WASMtime run --dir=/tmp "$BRUSH_WASM" -c "$cmd" 2>/dev/null || echo "(command failed or not supported)"
+    local end_time=$(date +%s%N)
+    
+    # Calculate duration in milliseconds
+    local duration=$(( (end_time - start_time) / 1000000 ))
+    EXEC_TIMES+=($duration)
+    EXEC_CMDS+=("$cmd")
+    
     echo ""
+    echo "Execution time: ${duration}ms"
     echo "----------------------------------------"
     echo ""
 }
@@ -141,6 +156,39 @@ echo ""
 echo "----------------------------------------"
 echo ""
 
+echo "=========================================="
+echo "PERFORMANCE SUMMARY"
+echo "=========================================="
+echo ""
+
+# Calculate statistics
+total=0
+min=${EXEC_TIMES[0]}
+max=${EXEC_TIMES[0]}
+
+for time in "${EXEC_TIMES[@]}"; do
+    total=$((total + time))
+    if (( time < min )); then min=$time; fi
+    if (( time > max )); then max=$time; fi
+done
+
+avg=$((total / ${#EXEC_TIMES[@]}))
+
+echo "Total commands executed: ${#EXEC_TIMES[@]}"
+echo "Average execution time: ${avg}ms"
+echo "Minimum execution time: ${min}ms"
+echo "Maximum execution time: ${max}ms"
+echo ""
+echo "Top 5 slowest commands:"
+
+# Sort by time and show top 5
+for i in "${!EXEC_TIMES[@]}"; do
+    echo "${EXEC_TIMES[$i]} ${EXEC_CMDS[$i]}"
+done | sort -rn | head -5 | while read time cmd; do
+    echo "  ${time}ms - $cmd"
+done
+
+echo ""
 echo "=========================================="
 echo "Demo Complete!"
 echo "=========================================="
